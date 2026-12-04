@@ -9,7 +9,7 @@
 </div>
 
 <p align="center">
-  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/Python%20CI-3.12%20%7C%203.13-456e91?style=flat-square&amp;labelColor=555555&amp;logo=python&amp;logoColor=white" alt="Python versions in Windows CI"></a>
+  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/Python%20CI-3.12%20%7C%203.13-3776ab?style=flat-square&amp;labelColor=555555&amp;logo=python&amp;logoColor=white" alt="Python 3.12 and 3.13 in Windows CI"></a>
   <a href="https://github.com/forgottenlab/pathpilot/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/forgottenlab/pathpilot/ci.yml?branch=main&amp;style=flat-square&amp;label=Windows%20CI" alt="Windows CI workflow status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-456e91?style=flat-square&amp;labelColor=555555" alt="MIT license"></a>
 </p>
