@@ -1,12 +1,20 @@
-# PathPilot for Windows
+<h1 align="center">PathPilot for Windows</h1>
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+<p align="center">PathPilot is a Windows download organizer and safe installer-suggestion governance tool.</p>
 
-[![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.13-blue)](https://www.python.org/)
-[![Windows CI](https://github.com/forgottenlab/pathpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/forgottenlab/pathpilot/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<div align="center">
 
-PathPilot is a Windows download organizer and safe installer-suggestion governance tool. It watches only the source directories you configure, moves stable files through a managed Incoming directory, and classifies documents, code, archives, media, and installers.
+🌐 [English](README.md) | [简体中文](README.zh-CN.md)
+
+</div>
+
+<p align="center">
+  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/Python%20CI-3.12%20%7C%203.13-456e91?style=flat-square&amp;labelColor=555555&amp;logo=python&amp;logoColor=white" alt="Python versions in Windows CI"></a>
+  <a href="https://github.com/forgottenlab/pathpilot/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/forgottenlab/pathpilot/ci.yml?branch=main&amp;style=flat-square&amp;label=Windows%20CI" alt="Windows CI workflow status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-456e91?style=flat-square&amp;labelColor=555555" alt="MIT license"></a>
+</p>
+
+It watches only the source directories you configure, moves stable files through a managed Incoming directory, and classifies documents, code, archives, media, and installers.
 
 For `.exe` and `.msi` files, PathPilot creates conservative, reviewable suggestions. It does not trust an installer because of its file name, detected family, or command preview. Version 0.2.2 is an alpha/prototype intended for careful evaluation with inert fixtures before real-world use.
 

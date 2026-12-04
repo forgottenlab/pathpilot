@@ -1,12 +1,20 @@
-# PathPilot for Windows
+<h1 align="center">PathPilot for Windows</h1>
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+<p align="center">PathPilot 是一个面向 Windows 的下载整理与安全安装建议治理工具。</p>
 
-[![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.13-blue)](https://www.python.org/)
-[![Windows CI](https://github.com/forgottenlab/pathpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/forgottenlab/pathpilot/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+<div align="center">
 
-PathPilot 是一个面向 Windows 的下载整理与安全安装建议治理工具。它只监听用户明确配置的来源目录，将已稳定的文件先移入受管 Incoming 目录，再按文档、代码、压缩包、媒体和安装包进行分类。
+🌐 [English](README.md) | [简体中文](README.zh-CN.md)
+
+</div>
+
+<p align="center">
+  <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/Python%20CI-3.12%20%7C%203.13-456e91?style=flat-square&amp;labelColor=555555&amp;logo=python&amp;logoColor=white" alt="Windows CI 的 Python 版本"></a>
+  <a href="https://github.com/forgottenlab/pathpilot/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/forgottenlab/pathpilot/ci.yml?branch=main&amp;style=flat-square&amp;label=Windows%20CI" alt="Windows CI 工作流状态"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-456e91?style=flat-square&amp;labelColor=555555" alt="MIT 许可证"></a>
+</p>
+
+它只监听用户明确配置的来源目录，将已稳定的文件先移入受管 Incoming 目录，再按文档、代码、压缩包、媒体和安装包进行分类。
 
 遇到 `.exe` 或 `.msi` 时，PathPilot 只生成保守、可审查的安装建议。文件名、识别出的安装器家族和命令预览都不能建立信任。0.2.2 仍属于 alpha/prototype，建议先使用不可执行 fixture 验证规则，再评估实际使用方式。
 
