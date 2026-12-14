@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `pathpilot migrate diff <left> <right>` compares two schema version 1 portable
+  path JSON documents by entry id. It reports only_left, only_right, unchanged,
+  and changed root/relative pairs. Invalid or unreadable input fails closed with
+  exit code 1. The command does not write files, PATH, or the registry.
+
 - `pathpilot migrate export <path>... --output <file>` encodes absolute paths into a
   schema version 1 portable path JSON using the existing encode library. Output is
   written only to the explicit path; existing files are refused unless `--overwrite`

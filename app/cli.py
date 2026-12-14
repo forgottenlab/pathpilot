@@ -52,6 +52,7 @@ from app.core.json_store import (
 from app.core.paths import DEFAULT_SETTINGS, get_settings_path
 from app.core.planning import plan_setup
 from app.core.migrate_export import export_portable_paths, parse_named_root_binding
+from app.core.migrate_diff import diff_portable_documents
 from app.core.migrate_validate import validate_portable_document_file
 from app.core.settings import build_runtime_paths, load_rules, load_settings
 from app.diagnostics import run_doctor_report, run_self_test
@@ -495,6 +496,74 @@ def migrate_export(
                 console.print(Text(result.error, style="red"))
 
     if result.status != "exported":
+        raise typer.Exit(code=1)
+
+
+@migrate_app.command(
+    "diff",
+    help="比较两个可移植路径文档 / Compare two portable path documents descriptively.",
+)
+def migrate_diff(
+    left: Path = typer.Argument(..., help="Left schema version 1 portable path JSON document."),
+    right: Path = typer.Argument(..., help="Right schema version 1 portable path JSON document."),
+    json_output: bool = typer.Option(False, "--json", help="Print a versioned JSON result."),
+) -> None:
+    result = diff_portable_documents(left, right)
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        lang = apply_language()
+        if result.status == "compared" and result.summary is not None:
+            ok(
+                text(
+                    f"可移植路径文档比较完成：{result.left} → {result.right}",
+                    f"Portable path document comparison finished: {result.left} -> {result.right}",
+                    lang,
+                )
+            )
+            info(
+                text(
+                    (
+                        f"仅左 {result.summary['only_left']}，仅右 {result.summary['only_right']}，"
+                        f"相同 {result.summary['unchanged']}，变更 {result.summary['changed']}"
+                    ),
+                    (
+                        f"only_left {result.summary['only_left']}, only_right {result.summary['only_right']}, "
+                        f"unchanged {result.summary['unchanged']}, changed {result.summary['changed']}"
+                    ),
+                    lang,
+                )
+            )
+            table = Table(title=title_text("条目差异", "Entry diff", lang))
+            table.add_column(cell_text("ID", "ID", lang))
+            table.add_column(cell_text("变化", "Change", lang))
+            table.add_column(cell_text("左", "Left", lang))
+            table.add_column(cell_text("右", "Right", lang))
+            for item in result.entries:
+                left_text = ""
+                if item.left_root is not None:
+                    left_text = item.left_root
+                    if item.left_relative:
+                        left_text = f"{item.left_root}/{item.left_relative}"
+                right_text = ""
+                if item.right_root is not None:
+                    right_text = item.right_root
+                    if item.right_relative:
+                        right_text = f"{item.right_root}/{item.right_relative}"
+                table.add_row(item.id, item.change, left_text, right_text)
+            console.print(table)
+        else:
+            error(
+                text(
+                    f"可移植路径文档比较失败：{result.left} / {result.right}",
+                    f"Portable path document comparison failed: {result.left} / {result.right}",
+                    lang,
+                )
+            )
+            if result.error:
+                console.print(Text(result.error, style="red"))
+
+    if result.status != "compared":
         raise typer.Exit(code=1)
 
 

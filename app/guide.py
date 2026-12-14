@@ -48,6 +48,7 @@ def show_command_guide(lang: str = "zh") -> None:
         ("24", "pathpilot setup plan [--root <path>] [--source <path>] [--json]", cell_text("自动发现或显式预览初始化目录", "Discover paths or preview an explicit layout without writing", lang)),
         ("25", "pathpilot migrate validate <document> [--json] [--resolve]", cell_text("校验可移植路径文档（只读）", "Validate a portable path document (read-only)", lang)),
         ("26", "pathpilot migrate export <path>... --output <file> [--overwrite] [--named-root NAME=PATH] [--json]", cell_text("导出可移植路径文档（只写显式输出）", "Export a portable path document (explicit output only)", lang)),
+        ("27", "pathpilot migrate diff <left> <right> [--json]", cell_text("比较两个可移植路径文档（只读）", "Compare two portable path documents (read-only)", lang)),
     ]
 
     for row in rows:
