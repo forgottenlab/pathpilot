@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `pathpilot migrate validate <document>` reads a schema version 1 portable
+  path JSON document and reports whether it is valid. Unknown schema versions,
+  unknown fields, traversal relatives, and unreadable input fail closed. Optional
+  `--resolve` reports read-only library resolution statuses on this machine;
+  the command does not write files, PATH, or the registry.
+
 - Versioned portable path documents (`schema_version` 1) with allowlisted
   logical roots (`UserProfile`, `KnownFolder:*`, `NamedRoot:*`), relative
   path validation, target-machine resolution statuses, and longest-prefix

@@ -105,7 +105,17 @@ schema version 1 支持的根：
 
 相对路径使用 `/`，拒绝 `..`，也不会自动展开 `%VAR%` 或 `$HOME`。Windows
 Known Folder 通过系统 API 查询；查询失败会保持失败，而不是回退到
-`HOME\Downloads`。本版本只提供库与测试；只读 migrate 命令和 apply 仍属后续工作。
+`HOME\Downloads`。可用只读命令校验可移植路径文档，不会写入状态：
+
+```powershell
+pathpilot migrate validate .\portable-paths.json
+pathpilot migrate validate .\portable-paths.json --json
+pathpilot migrate validate .\portable-paths.json --resolve --json
+```
+
+未知 schema 版本、未知字段、含 `..` 的相对路径以及不可读输入都会失败并返回退出码 1。
+可选 `--resolve` 只报告本机上的库解析状态；是否存在由库返回，命令不写文件、PATH 或注册表。
+scan、export、diff、plan 和 apply 仍属后续工作。
 `resolved` 只表示逻辑根可用且相对路径已拼接；目标是否存在由单独字段报告。
 
 可继续查看当前配置和命令入口。
@@ -138,6 +148,7 @@ pathpilot watch
 | `pathpilot guide` | 显示详细命令指引 |
 | `pathpilot commands` | 显示同一份受维护的命令指引 |
 | `pathpilot setup plan` | 预览受管目录布局，可加 `--root`、`--source` 和 `--json` |
+| `pathpilot migrate validate <document>` | 校验可移植路径 JSON 文档；可选 `--json` 与 `--resolve` |
 | `pathpilot doctor` | 执行只读诊断 |
 | `pathpilot test` | 执行隔离行为测试 |
 | `pathpilot status` | 显示当前配置和队列状态 |

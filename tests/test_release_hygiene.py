@@ -85,6 +85,7 @@ def test_guide_lists_every_real_command_without_duplicate_force_row() -> None:
         "pathpilot test",
         "pathpilot status",
         "pathpilot setup plan",
+        "pathpilot migrate validate",
         "pathpilot watch",
         "pathpilot ui",
         "pathpilot config show",
@@ -210,6 +211,7 @@ def test_readmes_are_split_by_language_and_match_the_release_contract() -> None:
     real_commands = (
         "pathpilot guide",
         "pathpilot commands",
+        "pathpilot migrate validate <document>",
         "pathpilot doctor",
         "pathpilot test",
         "pathpilot status",
