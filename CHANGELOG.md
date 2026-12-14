@@ -44,6 +44,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `encode_path` no longer treats relative NamedRoot bindings as encode candidates.
+  Relative bindings already resolve as `missing-root`; encode now skips them so the
+  two sides stay consistent.
+
 - Portable path resolution now rejects constructed entries whose relative path
   would traverse (`..`) or otherwise fail the same validation as document parse.
   Named roots bound to relative paths are treated as missing. `schema_version`

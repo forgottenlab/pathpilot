@@ -458,7 +458,11 @@ def encode_path(
 
     for name, root_path in (named_roots or {}).items():
         _validate_named_root_name(name)
-        candidates.append((f"{NAMED_ROOT_PREFIX}{name}", Path(root_path)))
+        bound = Path(root_path)
+        # Match resolve: relative NamedRoot bindings are missing, not encode candidates.
+        if not bound.is_absolute():
+            continue
+        candidates.append((f"{NAMED_ROOT_PREFIX}{name}", bound))
 
     best: EncodedPath | None = None
     best_len = -1

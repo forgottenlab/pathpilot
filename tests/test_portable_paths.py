@@ -404,3 +404,16 @@ def test_encode_prefers_known_folder_through_profile_downloads_junction(tmp_path
     assert encoded_real.root == "KnownFolder:Downloads"
     assert encoded_junction.relative == "pkg.txt"
     assert encoded_real.relative == "pkg.txt"
+
+def test_encode_skips_relative_named_root_binding(tmp_path: Path):
+    # Relative NamedRoot bindings resolve as missing-root; encode must not use them.
+    target = (tmp_path / "llvm").resolve()
+    target.mkdir()
+    encoded = pp.encode_path(
+        target,
+        named_roots={"SDK_ROOT": Path("relative-sdk")},
+        known_folders={},
+        user_profile=tmp_path.parent / "no-such-profile",
+    )
+    # Without usable roots, encode returns None rather than NamedRoot:SDK_ROOT.
+    assert encoded is None
