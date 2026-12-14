@@ -105,7 +105,7 @@ schema version 1 支持的根：
 
 相对路径使用 `/`，拒绝 `..`，也不会自动展开 `%VAR%` 或 `$HOME`。Windows
 Known Folder 通过系统 API 查询；查询失败会保持失败，而不是回退到
-`HOME\Downloads`。可用只读命令校验可移植路径文档，不会写入状态：
+`HOME\Downloads`。可先导出可移植路径文档，再校验、比较或生成本机解读计划。其中 export 只会写入你显式指定的输出文件；validate / diff / plan 不写 PATH、注册表或 PathPilot 状态：
 
 ```powershell
 pathpilot migrate export C:\Users\Example\Downloads --output .\portable-paths.json

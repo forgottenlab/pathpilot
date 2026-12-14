@@ -48,6 +48,14 @@ All notable changes to this project are documented here. The format follows
   Relative bindings already resolve as `missing-root`; encode now skips them so the
   two sides stay consistent.
 
+- GUI installer suggestion pending counts on the install page and header now use the
+  same queue snapshot so the two surfaces stay synchronized during automatic and
+  manual refresh.
+
+- Installer suggestion launch now claims a pending record atomically inside the
+  queue lock before starting a process, so concurrent callers cannot launch the
+  same suggestion from a stale pending snapshot.
+
 - Portable path resolution now rejects constructed entries whose relative path
   would traverse (`..`) or otherwise fail the same validation as document parse.
   Named roots bound to relative paths are treated as missing. `schema_version`
