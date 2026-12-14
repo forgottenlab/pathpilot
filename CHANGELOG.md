@@ -7,6 +7,30 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `pathpilot migrate plan <document>` builds a read-only interpretation plan for a schema version 1 portable
+  path JSON document on this machine. Outcomes distinguish ready, absent-target,
+  needs-binding, and unavailable using existing resolution statuses; resolved is
+  separate from exists. Optional `--named-root` bindings help resolve NamedRoot entries.
+  The command does not create directories, write PATH or the registry, or install software.
+
+- `pathpilot migrate diff <left> <right>` compares two schema version 1 portable
+  path JSON documents by entry id. It reports only_left, only_right, unchanged,
+  and changed root/relative pairs. Invalid or unreadable input fails closed with
+  exit code 1. The command does not write files, PATH, or the registry.
+
+- `pathpilot migrate export <path>... --output <file>` encodes absolute paths into a
+  schema version 1 portable path JSON using the existing encode library. Output is
+  written only to the explicit path; existing files are refused unless `--overwrite`
+  is set. Optional `--named-root NAME=ABSOLUTE_PATH` bindings enable NamedRoot encoding.
+  The command does not write PATH, the registry, or PathPilot state, and the document
+  contains only allowlisted roots plus relative segments.
+
+- `pathpilot migrate validate <document>` reads a schema version 1 portable
+  path JSON document and reports whether it is valid. Unknown schema versions,
+  unknown fields, traversal relatives, and unreadable input fail closed. Optional
+  `--resolve` reports read-only library resolution statuses on this machine;
+  the command does not write files, PATH, or the registry.
+
 - Versioned portable path documents (`schema_version` 1) with allowlisted
   logical roots (`UserProfile`, `KnownFolder:*`, `NamedRoot:*`), relative
   path validation, target-machine resolution statuses, and longest-prefix
@@ -19,6 +43,18 @@ All notable changes to this project are documented here. The format follows
   and blockers without writing state, with an optional versioned JSON result.
 
 ### Fixed
+
+- `encode_path` no longer treats relative NamedRoot bindings as encode candidates.
+  Relative bindings already resolve as `missing-root`; encode now skips them so the
+  two sides stay consistent.
+
+- GUI installer suggestion pending counts on the install page and header now use the
+  same queue snapshot so the two surfaces stay synchronized during automatic and
+  manual refresh.
+
+- Installer suggestion launch now claims a pending record atomically inside the
+  queue lock before starting a process, so concurrent callers cannot launch the
+  same suggestion from a stale pending snapshot.
 
 - Portable path resolution now rejects constructed entries whose relative path
   would traverse (`..`) or otherwise fail the same validation as document parse.

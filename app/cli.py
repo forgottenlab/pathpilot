@@ -51,6 +51,10 @@ from app.core.json_store import (
 )
 from app.core.paths import DEFAULT_SETTINGS, get_settings_path
 from app.core.planning import plan_setup
+from app.core.migrate_export import export_portable_paths, parse_named_root_binding
+from app.core.migrate_diff import diff_portable_documents
+from app.core.migrate_plan import plan_portable_document
+from app.core.migrate_validate import validate_portable_document_file
 from app.core.settings import build_runtime_paths, load_rules, load_settings
 from app.diagnostics import run_doctor_report, run_self_test
 from app.files.watcher import start_watching
@@ -74,11 +78,13 @@ config_app = typer.Typer(help="配置管理 / Config management")
 sources_app = typer.Typer(help="监听来源目录管理 / Source directory management")
 installs_app = typer.Typer(help="安装建议管理 / Install suggestion management")
 setup_app = typer.Typer(help="初始化预览 / Setup preview")
+migrate_app = typer.Typer(help="只读迁移辅助 / Read-only migration helpers")
 
 app.add_typer(config_app, name="config")
 app.add_typer(sources_app, name="sources")
 app.add_typer(installs_app, name="installs")
 app.add_typer(setup_app, name="setup")
+app.add_typer(migrate_app, name="migrate")
 
 GLOBAL_LANG_OVERRIDE: str | None = None
 
@@ -344,6 +350,314 @@ def setup_plan(
             console.print(Text(f"[{blocker.code}] {blocker.path}\n{blocker.reason}", style="red"))
 
     if plan.blockers:
+        raise typer.Exit(code=1)
+
+
+@migrate_app.command(
+    "validate",
+    help="校验可移植路径文档 / Validate a portable path document without writing.",
+)
+def migrate_validate(
+    document: Path = typer.Argument(..., help="Path to a schema version 1 portable path JSON document."),
+    json_output: bool = typer.Option(False, "--json", help="Print a versioned JSON result."),
+    resolve: bool = typer.Option(
+        False,
+        "--resolve",
+        help="Also resolve entries on this machine (read-only; existence comes from the library).",
+    ),
+) -> None:
+    result = validate_portable_document_file(document, resolve=resolve)
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        lang = apply_language()
+        if result.status == "valid" and result.document is not None:
+            ok(
+                text(
+                    f"可移植路径文档有效：{result.path}",
+                    f"Portable path document is valid: {result.path}",
+                    lang,
+                )
+            )
+            info(
+                text(
+                    f"条目 {len(result.document.entries)}，命名根 {len(result.document.named_roots)}",
+                    f"{len(result.document.entries)} entries, {len(result.document.named_roots)} named roots",
+                    lang,
+                )
+            )
+            if result.resolutions is not None:
+                table = Table(title=title_text("本机解析", "Local resolve", lang))
+                table.add_column(cell_text("ID", "ID", lang))
+                table.add_column(cell_text("状态", "Status", lang))
+                table.add_column(cell_text("路径", "Path", lang))
+                table.add_column(cell_text("存在", "Exists", lang))
+                for item in result.resolutions:
+                    exists = "" if item.exists is None else str(item.exists)
+                    path_text = item.path or item.reason or ""
+                    table.add_row(item.id, item.status, path_text, exists)
+                console.print(table)
+        else:
+            error(
+                text(
+                    f"可移植路径文档无效：{result.path}",
+                    f"Portable path document is invalid: {result.path}",
+                    lang,
+                )
+            )
+            if result.error:
+                console.print(Text(result.error, style="red"))
+
+    if result.status != "valid":
+        raise typer.Exit(code=1)
+
+
+@migrate_app.command(
+    "export",
+    help="导出可移植路径文档 / Encode absolute paths into a portable path document.",
+)
+def migrate_export(
+    paths: list[Path] = typer.Argument(..., help="Absolute paths to encode."),
+    output: Path = typer.Option(
+        ...,
+        "--output",
+        "-o",
+        help="Explicit JSON output path (required).",
+    ),
+    overwrite: bool = typer.Option(
+        False,
+        "--overwrite",
+        help="Replace an existing output file. Refused by default.",
+    ),
+    named_root: list[str] = typer.Option(
+        [],
+        "--named-root",
+        help="Optional encode binding NAME=ABSOLUTE_PATH (repeatable).",
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Print a versioned JSON result."),
+) -> None:
+    bindings: dict[str, Path] = {}
+    try:
+        for item in named_root:
+            name, bound = parse_named_root_binding(item)
+            if name in bindings:
+                raise ValueError(f"duplicate named root binding: {name}")
+            bindings[name] = bound
+    except ValueError as exc:
+        failed = {
+            "schema_version": 1,
+            "kind": "pathpilot.migrate_export",
+            "status": "failed",
+            "output": str(output),
+            "overwritten": False,
+            "error": str(exc),
+        }
+        if json_output:
+            typer.echo(json.dumps(failed, indent=2, ensure_ascii=False))
+        else:
+            lang = apply_language()
+            error(text(f"导出失败：{output}", f"Export failed: {output}", lang))
+            console.print(Text(str(exc), style="red"))
+        raise typer.Exit(code=1)
+
+    result = export_portable_paths(
+        paths,
+        output,
+        overwrite=overwrite,
+        named_roots=bindings,
+    )
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        lang = apply_language()
+        if result.status == "exported" and result.document is not None:
+            ok(
+                text(
+                    f"已导出可移植路径文档：{result.output}",
+                    f"Exported portable path document: {result.output}",
+                    lang,
+                )
+            )
+            info(
+                text(
+                    f"条目 {len(result.document.entries)}，命名根 {len(result.document.named_roots)}",
+                    f"{len(result.document.entries)} entries, {len(result.document.named_roots)} named roots",
+                    lang,
+                )
+            )
+        else:
+            error(
+                text(
+                    f"导出失败：{result.output}",
+                    f"Export failed: {result.output}",
+                    lang,
+                )
+            )
+            if result.error:
+                console.print(Text(result.error, style="red"))
+
+    if result.status != "exported":
+        raise typer.Exit(code=1)
+
+
+@migrate_app.command(
+    "diff",
+    help="比较两个可移植路径文档 / Compare two portable path documents descriptively.",
+)
+def migrate_diff(
+    left: Path = typer.Argument(..., help="Left schema version 1 portable path JSON document."),
+    right: Path = typer.Argument(..., help="Right schema version 1 portable path JSON document."),
+    json_output: bool = typer.Option(False, "--json", help="Print a versioned JSON result."),
+) -> None:
+    result = diff_portable_documents(left, right)
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        lang = apply_language()
+        if result.status == "compared" and result.summary is not None:
+            ok(
+                text(
+                    f"可移植路径文档比较完成：{result.left} → {result.right}",
+                    f"Portable path document comparison finished: {result.left} -> {result.right}",
+                    lang,
+                )
+            )
+            info(
+                text(
+                    (
+                        f"仅左 {result.summary['only_left']}，仅右 {result.summary['only_right']}，"
+                        f"相同 {result.summary['unchanged']}，变更 {result.summary['changed']}"
+                    ),
+                    (
+                        f"only_left {result.summary['only_left']}, only_right {result.summary['only_right']}, "
+                        f"unchanged {result.summary['unchanged']}, changed {result.summary['changed']}"
+                    ),
+                    lang,
+                )
+            )
+            table = Table(title=title_text("条目差异", "Entry diff", lang))
+            table.add_column(cell_text("ID", "ID", lang))
+            table.add_column(cell_text("变化", "Change", lang))
+            table.add_column(cell_text("左", "Left", lang))
+            table.add_column(cell_text("右", "Right", lang))
+            for item in result.entries:
+                left_text = ""
+                if item.left_root is not None:
+                    left_text = item.left_root
+                    if item.left_relative:
+                        left_text = f"{item.left_root}/{item.left_relative}"
+                right_text = ""
+                if item.right_root is not None:
+                    right_text = item.right_root
+                    if item.right_relative:
+                        right_text = f"{item.right_root}/{item.right_relative}"
+                table.add_row(item.id, item.change, left_text, right_text)
+            console.print(table)
+        else:
+            error(
+                text(
+                    f"可移植路径文档比较失败：{result.left} / {result.right}",
+                    f"Portable path document comparison failed: {result.left} / {result.right}",
+                    lang,
+                )
+            )
+            if result.error:
+                console.print(Text(result.error, style="red"))
+
+    if result.status != "compared":
+        raise typer.Exit(code=1)
+
+
+@migrate_app.command(
+    "plan",
+    help="解释可移植路径文档在本机的解读计划 / Describe how a portable path document would be interpreted here.",
+)
+def migrate_plan_cmd(
+    document: Path = typer.Argument(..., help="Schema version 1 portable path JSON document."),
+    named_root: list[str] = typer.Option(
+        [],
+        "--named-root",
+        help="Optional resolve binding NAME=ABSOLUTE_PATH (repeatable).",
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Print a versioned JSON result."),
+) -> None:
+    bindings: dict[str, Path] = {}
+    try:
+        for item in named_root:
+            name, bound = parse_named_root_binding(item)
+            if name in bindings:
+                raise ValueError(f"duplicate named root binding: {name}")
+            bindings[name] = bound
+    except ValueError as exc:
+        failed = {
+            "schema_version": 1,
+            "kind": "pathpilot.migrate_plan",
+            "status": "invalid",
+            "path": str(document),
+            "error": str(exc),
+        }
+        if json_output:
+            typer.echo(json.dumps(failed, indent=2, ensure_ascii=False))
+        else:
+            lang = apply_language()
+            error(text(f"迁移计划失败：{document}", f"Migration plan failed: {document}", lang))
+            console.print(Text(str(exc), style="red"))
+        raise typer.Exit(code=1)
+
+    result = plan_portable_document(document, named_roots=bindings)
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        lang = apply_language()
+        if result.status == "planned" and result.summary is not None:
+            ok(
+                text(
+                    f"可移植路径解读计划：{result.path}",
+                    f"Portable path interpretation plan: {result.path}",
+                    lang,
+                )
+            )
+            info(
+                text(
+                    (
+                        f"就绪 {result.summary['ready']}，目标不存在 {result.summary['absent-target']}，"
+                        f"需绑定 {result.summary['needs-binding']}，不可用 {result.summary['unavailable']}"
+                    ),
+                    (
+                        f"ready {result.summary['ready']}, absent-target {result.summary['absent-target']}, "
+                        f"needs-binding {result.summary['needs-binding']}, unavailable {result.summary['unavailable']}"
+                    ),
+                    lang,
+                )
+            )
+            table = Table(title=title_text("解读计划", "Interpretation plan", lang))
+            table.add_column(cell_text("ID", "ID", lang))
+            table.add_column(cell_text("状态", "Status", lang))
+            table.add_column(cell_text("结果", "Outcome", lang))
+            table.add_column(cell_text("存在", "Exists", lang))
+            table.add_column(cell_text("说明", "Note", lang))
+            for item in result.items:
+                exists = "" if item.exists is None else str(item.exists)
+                table.add_row(
+                    item.id,
+                    item.status,
+                    item.outcome,
+                    exists,
+                    item.note or item.reason or "",
+                )
+            console.print(table)
+        else:
+            error(
+                text(
+                    f"迁移计划失败：{result.path}",
+                    f"Migration plan failed: {result.path}",
+                    lang,
+                )
+            )
+            if result.error:
+                console.print(Text(result.error, style="red"))
+
+    if result.status != "planned":
         raise typer.Exit(code=1)
 
 

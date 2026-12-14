@@ -105,7 +105,25 @@ schema version 1 支持的根：
 
 相对路径使用 `/`，拒绝 `..`，也不会自动展开 `%VAR%` 或 `$HOME`。Windows
 Known Folder 通过系统 API 查询；查询失败会保持失败，而不是回退到
-`HOME\Downloads`。本版本只提供库与测试；只读 migrate 命令和 apply 仍属后续工作。
+`HOME\Downloads`。可先导出可移植路径文档，再校验、比较或生成本机解读计划。其中 export 只会写入你显式指定的输出文件；validate / diff / plan 不写 PATH、注册表或 PathPilot 状态：
+
+```powershell
+pathpilot migrate export C:\Users\Example\Downloads --output .\portable-paths.json
+pathpilot migrate export E:\SDKs\llvm --output .\portable-paths.json --named-root SDK_ROOT=E:\SDKs
+pathpilot migrate validate .\portable-paths.json
+pathpilot migrate validate .\portable-paths.json --json
+pathpilot migrate validate .\portable-paths.json --resolve --json
+pathpilot migrate diff .\old-paths.json .\new-paths.json
+pathpilot migrate diff .\old-paths.json .\new-paths.json --json
+pathpilot migrate plan .\portable-paths.json
+pathpilot migrate plan .\portable-paths.json --named-root SDK_ROOT=E:\SDKs --json
+```
+
+`migrate export` 只写入显式的 `--output` 文件；默认拒绝覆盖已存在文件，除非加上 `--overwrite`。
+文档只保存白名单逻辑根和相对路径段，不会导出环境变量值、令牌或秘密。
+未知 schema 版本、未知字段、含 `..` 的相对路径以及不可读输入都会失败并返回退出码 1。
+可选 `--resolve` 只报告本机上的库解析状态；是否存在由库返回，validate 不写文件、PATH 或注册表。
+`migrate diff` 按条目 id 比较两份文档且不写入状态。`migrate plan` 说明文档在本机将如何被解读（ready / absent-target / needs-binding / unavailable），不执行变更。scan 和 apply 仍属后续工作。
 `resolved` 只表示逻辑根可用且相对路径已拼接；目标是否存在由单独字段报告。
 
 可继续查看当前配置和命令入口。
@@ -138,6 +156,10 @@ pathpilot watch
 | `pathpilot guide` | 显示详细命令指引 |
 | `pathpilot commands` | 显示同一份受维护的命令指引 |
 | `pathpilot setup plan` | 预览受管目录布局，可加 `--root`、`--source` 和 `--json` |
+| `pathpilot migrate export <path>... --output <file>` | 将绝对路径编码为可移植路径 JSON；可选 `--overwrite`、`--named-root`、`--json` |
+| `pathpilot migrate diff <left> <right>` | 按条目 id 比较两份可移植路径 JSON；可选 `--json` |
+| `pathpilot migrate plan <document>` | 说明可移植路径文档在本机的解读计划；可选 `--named-root`、`--json` |
+| `pathpilot migrate validate <document>` | 校验可移植路径 JSON 文档；可选 `--json` 与 `--resolve` |
 | `pathpilot doctor` | 执行只读诊断 |
 | `pathpilot test` | 执行隔离行为测试 |
 | `pathpilot status` | 显示当前配置和队列状态 |

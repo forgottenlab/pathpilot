@@ -107,8 +107,34 @@ Supported roots in schema version 1:
 Relative segments use `/`, reject `..`, and never auto-expand `%VAR%` or
 `$HOME`. Windows Known Folders are resolved through the Known Folder API; a
 query failure stays a failure instead of falling back to `HOME\Downloads`.
-This release ships the library and tests only. Read-only migrate commands and
-apply remain future work.
+Export absolute paths into a portable path document, then validate, compare,
+or plan how it would be interpreted on this machine. Export writes only the
+explicit output file; validate, diff, and plan do not write PATH, the registry,
+or PathPilot state:
+
+```powershell
+pathpilot migrate export C:\Users\Example\Downloads --output .\portable-paths.json
+pathpilot migrate export E:\SDKs\llvm --output .\portable-paths.json --named-root SDK_ROOT=E:\SDKs
+pathpilot migrate validate .\portable-paths.json
+pathpilot migrate validate .\portable-paths.json --json
+pathpilot migrate validate .\portable-paths.json --resolve --json
+pathpilot migrate diff .\old-paths.json .\new-paths.json
+pathpilot migrate diff .\old-paths.json .\new-paths.json --json
+pathpilot migrate plan .\portable-paths.json
+pathpilot migrate plan .\portable-paths.json --named-root SDK_ROOT=E:\SDKs --json
+```
+
+`migrate export` writes only the explicit `--output` file and refuses to replace an
+existing file unless `--overwrite` is set. The document stores allowlisted roots and
+relative segments only; it does not dump environment values, tokens, or secrets.
+Unknown schema versions, unknown fields, traversal relatives, and unreadable
+input fail closed with exit code 1. Optional `--resolve` reports library
+resolution statuses on this machine only; existence comes from the library and
+validate does not write files, PATH, or the registry. `migrate diff` compares two
+documents by entry id without writing state. `migrate plan` describes how a document
+would be interpreted here (ready / absent-target / needs-binding / unavailable)
+without applying changes. Scan and apply remain future work; there is no migrate scan
+command yet.
 A `resolved` entry means the logical root was available and the relative path was joined; whether that target exists is reported separately.
 
 Check the active configuration and learn the command surface:
@@ -141,6 +167,10 @@ pathpilot watch
 | `pathpilot guide` | Show the detailed command guide |
 | `pathpilot commands` | Show the same maintained command guide |
 | `pathpilot setup plan` | Preview the managed layout, with optional `--root`, `--source`, and `--json` |
+| `pathpilot migrate export <path>... --output <file>` | Encode absolute paths into a portable path JSON; optional `--overwrite`, `--named-root`, `--json` |
+| `pathpilot migrate diff <left> <right>` | Compare two portable path JSON documents by entry id; optional `--json` |
+| `pathpilot migrate plan <document>` | Describe portable path interpretation on this machine; optional `--named-root`, `--json` |
+| `pathpilot migrate validate <document>` | Validate a portable path JSON document; optional `--json` and `--resolve` |
 | `pathpilot doctor` | Run read-only diagnostics |
 | `pathpilot test` | Run an isolated behavior test |
 | `pathpilot status` | Show current configuration and queue status |
