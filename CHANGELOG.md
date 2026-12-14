@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `pathpilot migrate export <path>... --output <file>` encodes absolute paths into a
+  schema version 1 portable path JSON using the existing encode library. Output is
+  written only to the explicit path; existing files are refused unless `--overwrite`
+  is set. Optional `--named-root NAME=ABSOLUTE_PATH` bindings enable NamedRoot encoding.
+  The command does not write PATH, the registry, or PathPilot state, and the document
+  contains only allowlisted roots plus relative segments.
+
 - `pathpilot migrate validate <document>` reads a schema version 1 portable
   path JSON document and reports whether it is valid. Unknown schema versions,
   unknown fields, traversal relatives, and unreadable input fail closed. Optional

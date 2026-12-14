@@ -107,19 +107,24 @@ Supported roots in schema version 1:
 Relative segments use `/`, reject `..`, and never auto-expand `%VAR%` or
 `$HOME`. Windows Known Folders are resolved through the Known Folder API; a
 query failure stays a failure instead of falling back to `HOME\Downloads`.
-Validate a portable path document without writing state:
+Export absolute paths into a portable path document, then validate it:
 
 ```powershell
+pathpilot migrate export C:\Users\Example\Downloads --output .\portable-paths.json
+pathpilot migrate export E:\SDKs\llvm --output .\portable-paths.json --named-root SDK_ROOT=E:\SDKs
 pathpilot migrate validate .\portable-paths.json
 pathpilot migrate validate .\portable-paths.json --json
 pathpilot migrate validate .\portable-paths.json --resolve --json
 ```
 
+`migrate export` writes only the explicit `--output` file and refuses to replace an
+existing file unless `--overwrite` is set. The document stores allowlisted roots and
+relative segments only; it does not dump environment values, tokens, or secrets.
 Unknown schema versions, unknown fields, traversal relatives, and unreadable
 input fail closed with exit code 1. Optional `--resolve` reports library
 resolution statuses on this machine only; existence comes from the library and
-the command does not write files, PATH, or the registry. Scan, export, diff,
-plan, and apply remain future work.
+validate does not write files, PATH, or the registry. Scan, diff, plan, and apply
+remain future work.
 A `resolved` entry means the logical root was available and the relative path was joined; whether that target exists is reported separately.
 
 Check the active configuration and learn the command surface:
@@ -152,6 +157,7 @@ pathpilot watch
 | `pathpilot guide` | Show the detailed command guide |
 | `pathpilot commands` | Show the same maintained command guide |
 | `pathpilot setup plan` | Preview the managed layout, with optional `--root`, `--source`, and `--json` |
+| `pathpilot migrate export <path>... --output <file>` | Encode absolute paths into a portable path JSON; optional `--overwrite`, `--named-root`, `--json` |
 | `pathpilot migrate validate <document>` | Validate a portable path JSON document; optional `--json` and `--resolve` |
 | `pathpilot doctor` | Run read-only diagnostics |
 | `pathpilot test` | Run an isolated behavior test |

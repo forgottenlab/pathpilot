@@ -51,6 +51,7 @@ from app.core.json_store import (
 )
 from app.core.paths import DEFAULT_SETTINGS, get_settings_path
 from app.core.planning import plan_setup
+from app.core.migrate_export import export_portable_paths, parse_named_root_binding
 from app.core.migrate_validate import validate_portable_document_file
 from app.core.settings import build_runtime_paths, load_rules, load_settings
 from app.diagnostics import run_doctor_report, run_self_test
@@ -75,7 +76,7 @@ config_app = typer.Typer(help="配置管理 / Config management")
 sources_app = typer.Typer(help="监听来源目录管理 / Source directory management")
 installs_app = typer.Typer(help="安装建议管理 / Install suggestion management")
 setup_app = typer.Typer(help="初始化预览 / Setup preview")
-migrate_app = typer.Typer(help="只读迁移校验 / Read-only migration helpers")
+migrate_app = typer.Typer(help="只读迁移辅助 / Read-only migration helpers")
 
 app.add_typer(config_app, name="config")
 app.add_typer(sources_app, name="sources")
@@ -406,6 +407,94 @@ def migrate_validate(
                 console.print(Text(result.error, style="red"))
 
     if result.status != "valid":
+        raise typer.Exit(code=1)
+
+
+@migrate_app.command(
+    "export",
+    help="导出可移植路径文档 / Encode absolute paths into a portable path document.",
+)
+def migrate_export(
+    paths: list[Path] = typer.Argument(..., help="Absolute paths to encode."),
+    output: Path = typer.Option(
+        ...,
+        "--output",
+        "-o",
+        help="Explicit JSON output path (required).",
+    ),
+    overwrite: bool = typer.Option(
+        False,
+        "--overwrite",
+        help="Replace an existing output file. Refused by default.",
+    ),
+    named_root: list[str] = typer.Option(
+        [],
+        "--named-root",
+        help="Optional encode binding NAME=ABSOLUTE_PATH (repeatable).",
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Print a versioned JSON result."),
+) -> None:
+    bindings: dict[str, Path] = {}
+    try:
+        for item in named_root:
+            name, bound = parse_named_root_binding(item)
+            if name in bindings:
+                raise ValueError(f"duplicate named root binding: {name}")
+            bindings[name] = bound
+    except ValueError as exc:
+        failed = {
+            "schema_version": 1,
+            "kind": "pathpilot.migrate_export",
+            "status": "failed",
+            "output": str(output),
+            "overwritten": False,
+            "error": str(exc),
+        }
+        if json_output:
+            typer.echo(json.dumps(failed, indent=2, ensure_ascii=False))
+        else:
+            lang = apply_language()
+            error(text(f"导出失败：{output}", f"Export failed: {output}", lang))
+            console.print(Text(str(exc), style="red"))
+        raise typer.Exit(code=1)
+
+    result = export_portable_paths(
+        paths,
+        output,
+        overwrite=overwrite,
+        named_roots=bindings,
+    )
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        lang = apply_language()
+        if result.status == "exported" and result.document is not None:
+            ok(
+                text(
+                    f"已导出可移植路径文档：{result.output}",
+                    f"Exported portable path document: {result.output}",
+                    lang,
+                )
+            )
+            info(
+                text(
+                    f"条目 {len(result.document.entries)}，命名根 {len(result.document.named_roots)}",
+                    f"{len(result.document.entries)} entries, {len(result.document.named_roots)} named roots",
+                    lang,
+                )
+            )
+        else:
+            error(
+                text(
+                    f"导出失败：{result.output}",
+                    f"Export failed: {result.output}",
+                    lang,
+                )
+            )
+            if result.error:
+                console.print(Text(result.error, style="red"))
+
+    if result.status != "exported":
         raise typer.Exit(code=1)
 
 
