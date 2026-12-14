@@ -117,6 +117,8 @@ pathpilot migrate validate .\portable-paths.json --json
 pathpilot migrate validate .\portable-paths.json --resolve --json
 pathpilot migrate diff .\old-paths.json .\new-paths.json
 pathpilot migrate diff .\old-paths.json .\new-paths.json --json
+pathpilot migrate plan .\portable-paths.json
+pathpilot migrate plan .\portable-paths.json --named-root SDK_ROOT=E:\SDKs --json
 ```
 
 `migrate export` writes only the explicit `--output` file and refuses to replace an
@@ -161,6 +163,7 @@ pathpilot watch
 | `pathpilot setup plan` | Preview the managed layout, with optional `--root`, `--source`, and `--json` |
 | `pathpilot migrate export <path>... --output <file>` | Encode absolute paths into a portable path JSON; optional `--overwrite`, `--named-root`, `--json` |
 | `pathpilot migrate diff <left> <right>` | Compare two portable path JSON documents by entry id; optional `--json` |
+| `pathpilot migrate plan <document>` | Describe portable path interpretation on this machine; optional `--named-root`, `--json` |
 | `pathpilot migrate validate <document>` | Validate a portable path JSON document; optional `--json` and `--resolve` |
 | `pathpilot doctor` | Run read-only diagnostics |
 | `pathpilot test` | Run an isolated behavior test |

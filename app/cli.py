@@ -53,6 +53,7 @@ from app.core.paths import DEFAULT_SETTINGS, get_settings_path
 from app.core.planning import plan_setup
 from app.core.migrate_export import export_portable_paths, parse_named_root_binding
 from app.core.migrate_diff import diff_portable_documents
+from app.core.migrate_plan import plan_portable_document
 from app.core.migrate_validate import validate_portable_document_file
 from app.core.settings import build_runtime_paths, load_rules, load_settings
 from app.diagnostics import run_doctor_report, run_self_test
@@ -564,6 +565,99 @@ def migrate_diff(
                 console.print(Text(result.error, style="red"))
 
     if result.status != "compared":
+        raise typer.Exit(code=1)
+
+
+@migrate_app.command(
+    "plan",
+    help="解释可移植路径文档在本机的解读计划 / Describe how a portable path document would be interpreted here.",
+)
+def migrate_plan_cmd(
+    document: Path = typer.Argument(..., help="Schema version 1 portable path JSON document."),
+    named_root: list[str] = typer.Option(
+        [],
+        "--named-root",
+        help="Optional resolve binding NAME=ABSOLUTE_PATH (repeatable).",
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Print a versioned JSON result."),
+) -> None:
+    bindings: dict[str, Path] = {}
+    try:
+        for item in named_root:
+            name, bound = parse_named_root_binding(item)
+            if name in bindings:
+                raise ValueError(f"duplicate named root binding: {name}")
+            bindings[name] = bound
+    except ValueError as exc:
+        failed = {
+            "schema_version": 1,
+            "kind": "pathpilot.migrate_plan",
+            "status": "invalid",
+            "path": str(document),
+            "error": str(exc),
+        }
+        if json_output:
+            typer.echo(json.dumps(failed, indent=2, ensure_ascii=False))
+        else:
+            lang = apply_language()
+            error(text(f"迁移计划失败：{document}", f"Migration plan failed: {document}", lang))
+            console.print(Text(str(exc), style="red"))
+        raise typer.Exit(code=1)
+
+    result = plan_portable_document(document, named_roots=bindings)
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        lang = apply_language()
+        if result.status == "planned" and result.summary is not None:
+            ok(
+                text(
+                    f"可移植路径解读计划：{result.path}",
+                    f"Portable path interpretation plan: {result.path}",
+                    lang,
+                )
+            )
+            info(
+                text(
+                    (
+                        f"就绪 {result.summary['ready']}，目标不存在 {result.summary['absent-target']}，"
+                        f"需绑定 {result.summary['needs-binding']}，不可用 {result.summary['unavailable']}"
+                    ),
+                    (
+                        f"ready {result.summary['ready']}, absent-target {result.summary['absent-target']}, "
+                        f"needs-binding {result.summary['needs-binding']}, unavailable {result.summary['unavailable']}"
+                    ),
+                    lang,
+                )
+            )
+            table = Table(title=title_text("解读计划", "Interpretation plan", lang))
+            table.add_column(cell_text("ID", "ID", lang))
+            table.add_column(cell_text("状态", "Status", lang))
+            table.add_column(cell_text("结果", "Outcome", lang))
+            table.add_column(cell_text("存在", "Exists", lang))
+            table.add_column(cell_text("说明", "Note", lang))
+            for item in result.items:
+                exists = "" if item.exists is None else str(item.exists)
+                table.add_row(
+                    item.id,
+                    item.status,
+                    item.outcome,
+                    exists,
+                    item.note or item.reason or "",
+                )
+            console.print(table)
+        else:
+            error(
+                text(
+                    f"迁移计划失败：{result.path}",
+                    f"Migration plan failed: {result.path}",
+                    lang,
+                )
+            )
+            if result.error:
+                console.print(Text(result.error, style="red"))
+
+    if result.status != "planned":
         raise typer.Exit(code=1)
 
 

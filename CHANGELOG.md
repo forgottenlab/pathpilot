@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `pathpilot migrate plan <document>` builds a read-only interpretation plan for a schema version 1 portable
+  path JSON document on this machine. Outcomes distinguish ready, absent-target,
+  needs-binding, and unavailable using existing resolution statuses; resolved is
+  separate from exists. Optional `--named-root` bindings help resolve NamedRoot entries.
+  The command does not create directories, write PATH or the registry, or install software.
+
 - `pathpilot migrate diff <left> <right>` compares two schema version 1 portable
   path JSON documents by entry id. It reports only_left, only_right, unchanged,
   and changed root/relative pairs. Invalid or unreadable input fails closed with
