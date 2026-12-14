@@ -92,6 +92,22 @@ pathpilot setup plan --root 'D:\PathPilot' --source 'C:\Users\Alice\Downloads' -
 
 预览读取配置快照并检查选定路径。预览期间不会创建文件或目录，损坏的配置也会原样保留。拟创建和复用的目录都需在应用时复核。JSON 版本 1 包含目录动作、阻断原因及选定路径的来源和依据。发生阻断时退出码为 1。
 
+### 可移植路径基础
+
+PathPilot 可以把选定路径记录成带版本的可移植文档：只保存允许列表中的逻辑根
+和相对路径段，再在另一台机器上解析。不会展开 shell 变量，也不会全局改写用户名。
+
+schema version 1 支持的根：
+
+- `UserProfile`
+- `KnownFolder:Downloads`、`KnownFolder:Documents`、`KnownFolder:Profile`
+- `NamedRoot:NAME`（例如用户声明的 `SDK_ROOT`）
+
+相对路径使用 `/`，拒绝 `..`，也不会自动展开 `%VAR%` 或 `$HOME`。Windows
+Known Folder 通过系统 API 查询；查询失败会保持失败，而不是回退到
+`HOME\Downloads`。本版本只提供库与测试；只读 migrate 命令和 apply 仍属后续工作。
+`resolved` 只表示逻辑根可用且相对路径已拼接；目标是否存在由单独字段报告。
+
 可继续查看当前配置和命令入口。
 
 ```powershell

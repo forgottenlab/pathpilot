@@ -7,12 +7,26 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Versioned portable path documents (`schema_version` 1) with allowlisted
+  logical roots (`UserProfile`, `KnownFolder:*`, `NamedRoot:*`), relative
+  path validation, target-machine resolution statuses, and longest-prefix
+  encoding. Windows Known Folder lookup covers Downloads, Documents, and
+  Profile without a silent `HOME\\Name` fallback.
+
 - `pathpilot setup plan` can discover Windows Downloads and recommend a managed
   root, with optional overrides and selection reasons in JSON.
 - `pathpilot setup plan --root <path> --source <path>` previews directory actions
   and blockers without writing state, with an optional versioned JSON result.
 
 ### Fixed
+
+- Portable path resolution now rejects constructed entries whose relative path
+  would traverse (`..`) or otherwise fail the same validation as document parse.
+  Named roots bound to relative paths are treated as missing. `schema_version`
+  accepts only the integer `1` (not `True` or `1.0`). Encoding no longer
+  substitutes `Path.home()` when the Profile Known Folder lookup fails, and on
+  Windows it follows junctions so a file reached through a profile Downloads
+  junction encodes as `KnownFolder:Downloads` when that folder is redirected.
 
 - GUI CI now records the actual exit code of each Python command, and GUI
   regression tests close leftover Qt widgets before interpreter shutdown so a
