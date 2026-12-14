@@ -8,6 +8,15 @@ from uuid import UUID
 
 import psutil
 
+# FOLDERID values from knownfolders.h (little-endian GUID bytes).
+_KNOWN_FOLDER_IDS: dict[str, str] = {
+    "Downloads": "374de290-123f-4565-9164-39c4925e467b",
+    "Documents": "fdd39ad0-238f-46af-adb4-6c85480369c7",
+    "Profile": "5e6c858f-0e22-4760-9afe-ea3317b67173",
+}
+
+ALLOWED_KNOWN_FOLDERS = frozenset(_KNOWN_FOLDER_IDS)
+
 
 def _windows_dll(name: str):
     if os.name != "nt":
@@ -15,27 +24,42 @@ def _windows_dll(name: str):
     return ctypes.WinDLL(name, use_last_error=True)
 
 
-def known_downloads() -> Path:
-    shell = _windows_dll("shell32").SHGetKnownFolderPath
-    shell.argtypes = (ctypes.c_void_p, wintypes.DWORD, wintypes.HANDLE, ctypes.POINTER(ctypes.c_void_p))
-    shell.restype = ctypes.c_long
+def known_folder(name: str) -> Path:
+    """Resolve an allowlisted Known Folder for the current user.
+
+    Failures raise OSError. Callers must not invent a HOME\\Name fallback.
+    """
+    folder_name = name.strip()
+    guid = _KNOWN_FOLDER_IDS.get(folder_name)
+    if guid is None:
+        allowed = ", ".join(sorted(ALLOWED_KNOWN_FOLDERS))
+        raise ValueError(f"Unknown Known Folder '{folder_name}'. Allowed: {allowed}.")
+
+    shell32 = _windows_dll("shell32").SHGetKnownFolderPath
+    shell32.argtypes = (ctypes.c_void_p, wintypes.DWORD, wintypes.HANDLE, ctypes.POINTER(ctypes.c_void_p))
+    shell32.restype = ctypes.c_long
     free = _windows_dll("ole32").CoTaskMemFree
     free.argtypes = (ctypes.c_void_p,)
     free.restype = None
 
-    folder_id = (ctypes.c_uint32 * 4).from_buffer_copy(
-        UUID("374de290-123f-4565-9164-39c4925e467b").bytes_le,
-    )
+    folder_id = (ctypes.c_uint32 * 4).from_buffer_copy(UUID(guid).bytes_le)
     result = ctypes.c_void_p()
     try:
-        # KF_FLAG_DONT_VERIFY retrieves the current mapping. The planner checks access.
-        hresult = shell(ctypes.byref(folder_id), 0x4000, None, ctypes.byref(result))
+        # KF_FLAG_DONT_VERIFY retrieves the current mapping. Callers check access.
+        hresult = shell32(ctypes.byref(folder_id), 0x4000, None, ctypes.byref(result))
         if hresult != 0 or not result.value:
-            raise OSError(f"SHGetKnownFolderPath failed (HRESULT 0x{hresult & 0xffffffff:08X}).")
+            raise OSError(
+                f"SHGetKnownFolderPath failed for {folder_name} "
+                f"(HRESULT 0x{hresult & 0xffffffff:08X})."
+            )
         return Path(ctypes.wstring_at(result))
     finally:
         if result.value:
             free(result)
+
+
+def known_downloads() -> Path:
+    return known_folder("Downloads")
 
 
 def _system_drive() -> str:

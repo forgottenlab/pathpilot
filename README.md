@@ -90,6 +90,24 @@ pathpilot setup plan --root 'D:\PathPilot' --source 'C:\Users\Alice\Downloads' -
 
 Explicit paths take precedence over saved settings and automatic discovery. If there is no saved root, PathPilot tries readable non-system fixed drives in descending free-space order, then the user profile's `PathPilot` directory. The default source is the actual Windows Downloads Known Folder, including redirected locations. If discovery fails or several external sources are configured, pass `--source` to preview one.
 
+### Portable path foundation
+
+PathPilot can record selected paths as a versioned portable document that stores
+allowlisted logical roots plus relative segments, then resolves them on another
+machine without expanding shell variables or rewriting usernames globally.
+
+Supported roots in schema version 1:
+
+- `UserProfile`
+- `KnownFolder:Downloads`, `KnownFolder:Documents`, and `KnownFolder:Profile`
+- `NamedRoot:NAME` for user-declared roots such as `SDK_ROOT`
+
+Relative segments use `/`, reject `..`, and never auto-expand `%VAR%` or
+`$HOME`. Windows Known Folders are resolved through the Known Folder API; a
+query failure stays a failure instead of falling back to `HOME\Downloads`.
+This release ships the library and tests only. Read-only migrate commands and
+apply remain future work.
+
 The preview reads a settings snapshot and checks the selected paths. It creates no files or directories and leaves damaged settings in place. Create and reuse actions still require verification at apply time. JSON schema version 1 includes directory actions, blockers, and the origin and reason for each selected path. A blocked plan exits with code 1.
 
 Check the active configuration and learn the command surface:

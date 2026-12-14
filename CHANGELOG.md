@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Versioned portable path documents (`schema_version` 1) with allowlisted
+  logical roots (`UserProfile`, `KnownFolder:*`, `NamedRoot:*`), relative
+  path validation, target-machine resolution statuses, and longest-prefix
+  encoding. Windows Known Folder lookup covers Downloads, Documents, and
+  Profile without a silent `HOME\\Name` fallback.
+
 - `pathpilot setup plan` can discover Windows Downloads and recommend a managed
   root, with optional overrides and selection reasons in JSON.
 - `pathpilot setup plan --root <path> --source <path>` previews directory actions
