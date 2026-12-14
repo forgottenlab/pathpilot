@@ -174,7 +174,14 @@ def scan_allowlisted_locations(
             kind=DOCUMENT_KIND,
             entries=entries,
         )
-        _write_json_atomic(output_path, document.to_dict())
+        try:
+            _write_json_atomic(
+                output_path, document.to_dict(), overwrite=overwrite
+            )
+        except FileExistsError as exc:
+            raise MigrateScanError(
+                f"output file already exists (pass --overwrite to replace): {output_path}"
+            ) from exc
     except (MigrateScanError, OSError) as exc:
         return ScanResult(
             status="failed",

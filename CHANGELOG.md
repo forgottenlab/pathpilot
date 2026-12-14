@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `pathpilot migrate scan` and `pathpilot migrate export` now refuse to replace an
+  existing output file without `--overwrite` using no-overwrite file publication,
+  so concurrent writers cannot both report success for the same new path.
+
 - `pathpilot migrate plan` now reports `unknown-existence` when a resolved path's
   existence could not be determined, instead of labeling that case `absent-target`.
   A confirmed missing target remains `absent-target`.
