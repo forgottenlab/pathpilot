@@ -205,3 +205,26 @@ def test_human_output_mentions_export(tmp_path: Path):
     )
     assert result.exit_code == 0
     assert ("导出" in result.stdout) or ("export" in result.stdout.lower())
+
+
+def test_export_json_omits_source_absolute_paths(tmp_path: Path):
+    source = tmp_path / "Downloads"
+    source.mkdir()
+    output = tmp_path / "portable-paths.json"
+    result = CliRunner().invoke(
+        app,
+        ["migrate", "export", str(source), "--output", str(output), "--json"],
+    )
+    assert result.exit_code == 0, result.stdout
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "exported"
+    assert payload["entries"]
+    for item in payload["entries"]:
+        assert "source" not in item
+        assert set(item) == {"id", "root", "relative"}
+    encoded_source = json.dumps(str(source))[1:-1]
+    assert str(source) not in result.stdout
+    assert encoded_source not in result.stdout
+    written = output.read_text(encoding="utf-8")
+    assert str(source) not in written
+    assert encoded_source not in written

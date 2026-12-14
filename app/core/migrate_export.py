@@ -36,14 +36,12 @@ class ExportEntryResult:
     id: str
     root: str
     relative: str
-    source: str
 
     def to_dict(self) -> dict:
         return {
             "id": self.id,
             "root": self.root,
             "relative": self.relative,
-            "source": self.source,
         }
 
 
@@ -209,7 +207,6 @@ def export_portable_paths(
                     id=entry_id,
                     root=encoded.root,
                     relative=encoded.relative,
-                    source=str(source),
                 )
             )
 

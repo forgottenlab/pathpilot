@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format follows
   existence could not be determined, instead of labeling that case `absent-target`.
   A confirmed missing target remains `absent-target`.
 
+- `pathpilot migrate export --json` no longer includes each source absolute path
+  in the result. The written portable document was already limited to allowlisted
+  roots and relative segments.
+
 ### Added
 
 - `pathpilot migrate plan <document>` builds a read-only interpretation plan for a schema version 1 portable
