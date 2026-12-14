@@ -20,6 +20,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Portable path resolution now rejects constructed entries whose relative path
+  would traverse (`..`) or otherwise fail the same validation as document parse.
+  Named roots bound to relative paths are treated as missing. `schema_version`
+  accepts only the integer `1` (not `True` or `1.0`). Encoding no longer
+  substitutes `Path.home()` when the Profile Known Folder lookup fails, and on
+  Windows it follows junctions so a file reached through a profile Downloads
+  junction encodes as `KnownFolder:Downloads` when that folder is redirected.
+
 - GUI CI now records the actual exit code of each Python command, and GUI
   regression tests close leftover Qt widgets before interpreter shutdown so a
   passing session cannot fail the job with a Windows access violation.

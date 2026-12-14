@@ -90,6 +90,8 @@ pathpilot setup plan --root 'D:\PathPilot' --source 'C:\Users\Alice\Downloads' -
 
 Explicit paths take precedence over saved settings and automatic discovery. If there is no saved root, PathPilot tries readable non-system fixed drives in descending free-space order, then the user profile's `PathPilot` directory. The default source is the actual Windows Downloads Known Folder, including redirected locations. If discovery fails or several external sources are configured, pass `--source` to preview one.
 
+The preview reads a settings snapshot and checks the selected paths. It creates no files or directories and leaves damaged settings in place. Create and reuse actions still require verification at apply time. JSON schema version 1 includes directory actions, blockers, and the origin and reason for each selected path. A blocked plan exits with code 1.
+
 ### Portable path foundation
 
 PathPilot can record selected paths as a versioned portable document that stores
@@ -107,8 +109,7 @@ Relative segments use `/`, reject `..`, and never auto-expand `%VAR%` or
 query failure stays a failure instead of falling back to `HOME\Downloads`.
 This release ships the library and tests only. Read-only migrate commands and
 apply remain future work.
-
-The preview reads a settings snapshot and checks the selected paths. It creates no files or directories and leaves damaged settings in place. Create and reuse actions still require verification at apply time. JSON schema version 1 includes directory actions, blockers, and the origin and reason for each selected path. A blocked plan exits with code 1.
+A `resolved` entry means the logical root was available and the relative path was joined; whether that target exists is reported separately.
 
 Check the active configuration and learn the command surface:
 

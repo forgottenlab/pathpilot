@@ -291,3 +291,116 @@ def test_encode_preserves_case_on_windows(tmp_path: Path):
     assert encoded is not None
     assert encoded.relative == "My Tools/LLVM"
 
+
+
+def test_schema_version_rejects_bool_and_float():
+    for bad in (True, False, 1.0, "1"):
+        with pytest.raises(pp.PortableSchemaError, match="Unsupported schema_version"):
+            pp.parse_portable_document(_doc(schema_version=bad))
+
+
+def test_parse_rejects_unknown_top_level_fields():
+    with pytest.raises(pp.PortableSchemaError, match="unsupported fields"):
+        pp.parse_portable_document(_doc(extra_meta={"x": 1}))
+
+
+def test_resolve_rejects_constructed_traversal_relative(tmp_path: Path):
+    entry = pp.PortablePathEntry(
+        id="escape",
+        root="UserProfile",
+        relative="../outside",
+    )
+    resolved = pp.resolve_entry(
+        entry,
+        user_profile_resolver=lambda: tmp_path / "Users" / "Alice",
+    )
+    assert resolved.status == "unknown"
+    assert resolved.path is None
+    assert ".." in (resolved.reason or "")
+
+
+def test_named_root_relative_binding_is_missing_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    document = pp.parse_portable_document(
+        _doc(
+            named_roots={"SDK_ROOT": {}},
+            entries=[{"id": "llvm", "root": "NamedRoot:SDK_ROOT", "relative": "llvm"}],
+        )
+    )
+    monkeypatch.chdir(tmp_path)
+    resolved = pp.resolve_entry(
+        document.entries[0],
+        named_roots={"SDK_ROOT": Path("relative-sdk")},
+    )
+    assert resolved.status == "missing-root"
+    assert resolved.path is None
+    assert "absolute" in (resolved.reason or "").lower()
+
+
+def test_encode_does_not_fallback_to_home_when_profile_lookup_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    import os as os_mod
+
+    home = tmp_path / "FakeHome"
+    home.mkdir()
+    target = home / "notes.txt"
+    target.write_text("x", encoding="utf-8")
+
+    class FakeOs:
+        name = "nt"
+        path = os_mod.path
+        PathLike = os_mod.PathLike
+
+    def boom(name: str):
+        raise OSError(f"Simulated Profile failure for {name}")
+
+    monkeypatch.setattr(pp, "known_folder", boom)
+    monkeypatch.setattr(pp, "os", FakeOs())
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+
+    encoded = pp.encode_path(target, known_folders={}, named_roots={})
+    assert encoded is None
+
+
+@pytest.mark.skipif(os.name != "nt", reason="junction encode probe is Windows-only")
+def test_encode_prefers_known_folder_through_profile_downloads_junction(tmp_path: Path):
+    import subprocess
+
+    profile = tmp_path / "Users" / "Alice"
+    profile.mkdir(parents=True)
+    redirected = tmp_path / "RedirectedDownloads"
+    redirected.mkdir()
+    pkg = redirected / "pkg.txt"
+    pkg.write_text("payload", encoding="utf-8")
+    junction = profile / "Downloads"
+    completed = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(junction), str(redirected)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        pytest.skip("mklink /J unavailable: " + (completed.stderr or completed.stdout))
+
+    via_junction = junction / "pkg.txt"
+    via_real = redirected / "pkg.txt"
+    assert via_junction.exists()
+    assert via_junction.resolve() == via_real.resolve()
+
+    common = dict(
+        user_profile=profile,
+        known_folders={
+            "Downloads": redirected,
+            "Documents": profile / "Documents",
+            "Profile": profile,
+        },
+        named_roots={},
+    )
+    encoded_junction = pp.encode_path(via_junction, **common)
+    encoded_real = pp.encode_path(via_real, **common)
+    assert encoded_junction is not None
+    assert encoded_real is not None
+    assert encoded_junction.root == "KnownFolder:Downloads"
+    assert encoded_real.root == "KnownFolder:Downloads"
+    assert encoded_junction.relative == "pkg.txt"
+    assert encoded_real.relative == "pkg.txt"

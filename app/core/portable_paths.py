@@ -19,15 +19,17 @@ _NAMED_ROOT_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
 _ENTRY_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{0,63}$")
 
 ResolutionStatus = Literal[
+    # Root was available and relative segments were joined. Existence is separate (see PathResolution.exists).
     "resolved",
     "missing-root",
     "unknown-root",
     "unsupported-platform",
+    # Emitted when a constructed entry has an invalid relative path (parse already rejects these).
+    "unknown",
     # Reserved for later inventory/migrate stages; this foundation does not emit them.
     "software-absent",
     "version-mismatch",
     "excluded",
-    "unknown",
 ]
 
 
@@ -159,8 +161,15 @@ def parse_portable_document(data: Mapping[str, object]) -> PortablePathDocument:
     if not isinstance(data, Mapping):
         raise PortableSchemaError("document must be a mapping.")
 
+    unexpected_top = set(data) - {"schema_version", "kind", "named_roots", "entries"}
+    if unexpected_top:
+        raise PortableSchemaError(
+            f"document has unsupported fields: {sorted(unexpected_top)}."
+        )
+
     version = data.get("schema_version")
-    if version != SUPPORTED_SCHEMA_VERSION:
+    # bool is a subclass of int; require an exact int so True/1.0 are rejected.
+    if type(version) is not int or version != SUPPORTED_SCHEMA_VERSION:
         raise PortableSchemaError(
             f"Unsupported schema_version {version!r}; "
             f"supported: {SUPPORTED_SCHEMA_VERSION}."
@@ -306,7 +315,14 @@ def _resolve_logical_root(
                 None,
                 f"Named root '{detail}' is not bound on this machine.",
             )
-        return ("resolved", Path(bound), None)
+        bound_path = Path(bound)
+        if not bound_path.is_absolute():
+            return (
+                "missing-root",
+                None,
+                f"Named root '{detail}' must be bound to an absolute path.",
+            )
+        return ("resolved", bound_path, None)
 
     return ("unknown-root", None, f"Unsupported root kind: {root}")
 
@@ -337,7 +353,18 @@ def resolve_entry(
             reason=reason,
         )
 
-    joined = _join_relative(root_path, entry.relative)
+    try:
+        relative = validate_relative_path(entry.relative)
+    except PortableSchemaError as exc:
+        return PathResolution(
+            id=entry.id,
+            root=entry.root,
+            relative=entry.relative,
+            status="unknown",
+            reason=str(exc),
+        )
+
+    joined = _join_relative(root_path, relative)
     exists: bool | None
     try:
         exists = joined.exists()
@@ -346,7 +373,7 @@ def resolve_entry(
     return PathResolution(
         id=entry.id,
         root=entry.root,
-        relative=entry.relative,
+        relative=relative,
         status="resolved",
         path=str(joined),
         exists=exists,
@@ -371,6 +398,22 @@ def resolve_document(
     ]
 
 
+def _comparison_path(path: Path) -> Path:
+    """Absolute path used for encode matching.
+
+    On Windows, follow junctions/reparse points so a file reached through a
+    profile Downloads junction can match a redirected KnownFolder:Downloads.
+    Other platforms keep lexical absolute paths.
+    """
+    absolute = Path(os.path.abspath(path))
+    if os.name != "nt":
+        return absolute
+    try:
+        return absolute.resolve()
+    except OSError:
+        return absolute
+
+
 def encode_path(
     path: str | os.PathLike[str],
     *,
@@ -382,6 +425,8 @@ def encode_path(
 
     Uses longest-prefix matching against concrete root locations. Never expands
     environment variables and never performs global username/drive rewriting.
+    On Windows, matching follows junctions so redirected Known Folders win over
+    a lexical UserProfile prefix that only reaches the file through a junction.
     """
     target = Path(path)
     if not target.is_absolute():
@@ -390,11 +435,16 @@ def encode_path(
     candidates: list[tuple[str, Path]] = []
     profile = user_profile
     if profile is None:
-        try:
-            profile = known_folder("Profile") if os.name == "nt" else Path.home()
-        except OSError:
+        if os.name == "nt":
+            try:
+                profile = known_folder("Profile")
+            except OSError:
+                # Fail closed: do not substitute Path.home() for a failed Profile lookup.
+                profile = None
+        else:
             profile = Path.home()
-    candidates.append((USER_PROFILE_ROOT, Path(profile)))
+    if profile is not None:
+        candidates.append((USER_PROFILE_ROOT, Path(profile)))
 
     folder_map = dict(known_folders or {})
     if known_folders is None and os.name == "nt":
@@ -412,9 +462,9 @@ def encode_path(
 
     best: EncodedPath | None = None
     best_len = -1
-    abs_target = Path(os.path.abspath(target))
+    abs_target = _comparison_path(target)
     for root_ref, root_path in candidates:
-        abs_root = Path(os.path.abspath(root_path))
+        abs_root = _comparison_path(root_path)
         if not _is_same_or_child(abs_target, abs_root):
             continue
         try:
