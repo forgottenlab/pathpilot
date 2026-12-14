@@ -5,11 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `pathpilot migrate plan` now reports `unknown-existence` when a resolved path's
+  existence could not be determined, instead of labeling that case `absent-target`.
+  A confirmed missing target remains `absent-target`.
+
 ### Added
 
 - `pathpilot migrate plan <document>` builds a read-only interpretation plan for a schema version 1 portable
   path JSON document on this machine. Outcomes distinguish ready, absent-target,
-  needs-binding, and unavailable using existing resolution statuses; resolved is
+  unknown-existence, needs-binding, and unavailable using existing resolution statuses; resolved is
   separate from exists. Optional `--named-root` bindings help resolve NamedRoot entries.
   The command does not create directories, write PATH or the registry, or install software.
 

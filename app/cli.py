@@ -621,10 +621,12 @@ def migrate_plan_cmd(
                 text(
                     (
                         f"就绪 {result.summary['ready']}，目标不存在 {result.summary['absent-target']}，"
+                        f"存在性未知 {result.summary['unknown-existence']}，"
                         f"需绑定 {result.summary['needs-binding']}，不可用 {result.summary['unavailable']}"
                     ),
                     (
                         f"ready {result.summary['ready']}, absent-target {result.summary['absent-target']}, "
+                        f"unknown-existence {result.summary['unknown-existence']}, "
                         f"needs-binding {result.summary['needs-binding']}, unavailable {result.summary['unavailable']}"
                     ),
                     lang,

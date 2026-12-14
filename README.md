@@ -132,7 +132,7 @@ input fail closed with exit code 1. Optional `--resolve` reports library
 resolution statuses on this machine only; existence comes from the library and
 validate does not write files, PATH, or the registry. `migrate diff` compares two
 documents by entry id without writing state. `migrate plan` describes how a document
-would be interpreted here (ready / absent-target / needs-binding / unavailable)
+would be interpreted here (ready / absent-target / unknown-existence / needs-binding / unavailable)
 without applying changes. Scan and apply remain future work; there is no migrate scan
 command yet.
 A `resolved` entry means the logical root was available and the relative path was joined; whether that target exists is reported separately.

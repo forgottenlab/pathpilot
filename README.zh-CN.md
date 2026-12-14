@@ -123,7 +123,7 @@ pathpilot migrate plan .\portable-paths.json --named-root SDK_ROOT=E:\SDKs --jso
 文档只保存白名单逻辑根和相对路径段，不会导出环境变量值、令牌或秘密。
 未知 schema 版本、未知字段、含 `..` 的相对路径以及不可读输入都会失败并返回退出码 1。
 可选 `--resolve` 只报告本机上的库解析状态；是否存在由库返回，validate 不写文件、PATH 或注册表。
-`migrate diff` 按条目 id 比较两份文档且不写入状态。`migrate plan` 说明文档在本机将如何被解读（ready / absent-target / needs-binding / unavailable），不执行变更。scan 和 apply 仍属后续工作。
+`migrate diff` 按条目 id 比较两份文档且不写入状态。`migrate plan` 说明文档在本机将如何被解读（ready / absent-target / unknown-existence / needs-binding / unavailable），不执行变更。scan 和 apply 仍属后续工作。
 `resolved` 只表示逻辑根可用且相对路径已拼接；目标是否存在由单独字段报告。
 
 可继续查看当前配置和命令入口。

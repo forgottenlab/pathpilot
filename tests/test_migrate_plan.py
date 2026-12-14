@@ -84,6 +84,7 @@ def test_plan_classifies_outcomes_without_install_actions(monkeypatch, tmp_path:
     assert result.summary == {
         "ready": 1,
         "absent-target": 1,
+        "unknown-existence": 0,
         "needs-binding": 1,
         "unavailable": 1,
     }
@@ -168,3 +169,49 @@ def test_plan_human_mentions_plan(tmp_path: Path):
     result = CliRunner().invoke(app, ["migrate", "plan", str(document)])
     assert result.exit_code == 0
     assert ("计划" in result.stdout) or ("plan" in result.stdout.lower())
+
+
+def test_plan_unknown_existence_is_not_absent_target(monkeypatch, tmp_path: Path):
+    document = _write(
+        tmp_path,
+        "unknown.json",
+        _doc(
+            [
+                {"id": "missing", "root": "UserProfile", "relative": "Missing"},
+                {"id": "unknown", "root": "UserProfile", "relative": "Unknown"},
+            ]
+        ),
+    )
+    fake = [
+        PathResolution(
+            id="missing",
+            root="UserProfile",
+            relative="Missing",
+            status="resolved",
+            path=str(tmp_path / "Missing"),
+            exists=False,
+        ),
+        PathResolution(
+            id="unknown",
+            root="UserProfile",
+            relative="Unknown",
+            status="resolved",
+            path=str(tmp_path / "Unknown"),
+            exists=None,
+        ),
+    ]
+    monkeypatch.setattr(mp, "resolve_document", lambda document, named_roots=None: fake)
+    result = mp.plan_portable_document(document)
+    assert result.status == "planned"
+    assert result.summary == {
+        "ready": 0,
+        "absent-target": 1,
+        "unknown-existence": 1,
+        "needs-binding": 0,
+        "unavailable": 0,
+    }
+    by_id = {item.id: item for item in result.items}
+    assert by_id["missing"].outcome == "absent-target"
+    assert by_id["unknown"].outcome == "unknown-existence"
+    assert by_id["unknown"].exists is None
+    assert "not a confirmed absence" in (by_id["unknown"].note or "")

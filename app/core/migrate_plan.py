@@ -17,6 +17,7 @@ RESULT_KIND = "pathpilot.migrate_plan"
 PlanOutcome = Literal[
     "ready",
     "absent-target",
+    "unknown-existence",
     "needs-binding",
     "unavailable",
 ]
@@ -93,10 +94,11 @@ def _classify(resolution: PathResolution) -> PlanItem:
                 "This plan does not create directories or apply system changes."
             )
         else:
-            outcome = "absent-target"
+            outcome = "unknown-existence"
             note = (
                 "Logical root resolved, but existence could not be determined. "
-                "This plan does not create directories or apply system changes."
+                "This is not a confirmed absence, and this plan does not create "
+                "directories or apply system changes."
             )
     elif status == "missing-root" and resolution.root.startswith("NamedRoot:"):
         outcome = "needs-binding"
@@ -142,6 +144,7 @@ def plan_portable_document(
     summary = {
         "ready": 0,
         "absent-target": 0,
+        "unknown-existence": 0,
         "needs-binding": 0,
         "unavailable": 0,
     }
