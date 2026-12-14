@@ -52,6 +52,7 @@ from app.core.json_store import (
 from app.core.paths import DEFAULT_SETTINGS, get_settings_path
 from app.core.planning import plan_setup
 from app.core.migrate_export import export_portable_paths, parse_named_root_binding
+from app.core.migrate_scan import scan_allowlisted_locations
 from app.core.migrate_diff import diff_portable_documents
 from app.core.migrate_plan import plan_portable_document
 from app.core.migrate_validate import validate_portable_document_file
@@ -660,6 +661,62 @@ def migrate_plan_cmd(
                 console.print(Text(result.error, style="red"))
 
     if result.status != "planned":
+        raise typer.Exit(code=1)
+
+
+@migrate_app.command(
+    "scan",
+    help="扫描允许列表中的已知文件夹 / Scan allowlisted Profile, Downloads, and Documents locations.",
+)
+def migrate_scan(
+    output: Path | None = typer.Option(
+        None,
+        "--output",
+        "-o",
+        help="Optional portable path JSON output. Omitted means report only.",
+    ),
+    overwrite: bool = typer.Option(
+        False,
+        "--overwrite",
+        help="Replace an existing output file. Refused by default.",
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Print a versioned JSON result."),
+) -> None:
+    result = scan_allowlisted_locations(output=output, overwrite=overwrite)
+    if json_output:
+        typer.echo(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        lang = apply_language()
+        if result.status == "scanned":
+            ok(
+                text(
+                    "已扫描允许列表中的已知文件夹",
+                    "Scanned allowlisted known folders",
+                    lang,
+                )
+            )
+            table = Table(title=title_text("扫描结果", "Scan result", lang))
+            table.add_column(cell_text("ID", "ID", lang))
+            table.add_column(cell_text("逻辑根", "Root", lang))
+            table.add_column(cell_text("状态", "Status", lang))
+            table.add_column(cell_text("存在", "Exists", lang))
+            for item in result.items:
+                exists = "" if item.exists is None else str(item.exists)
+                table.add_row(item.id, item.root, item.status, exists)
+            console.print(table)
+            if result.wrote_document and result.output is not None:
+                info(
+                    text(
+                        f"已写入可移植路径文档：{result.output}",
+                        f"Wrote portable path document: {result.output}",
+                        lang,
+                    )
+                )
+        else:
+            error(text("扫描失败", "Scan failed", lang))
+            if result.error:
+                console.print(Text(result.error, style="red"))
+    if result.status != "scanned":
         raise typer.Exit(code=1)
 
 

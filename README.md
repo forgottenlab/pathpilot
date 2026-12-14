@@ -109,7 +109,8 @@ Relative segments use `/`, reject `..`, and never auto-expand `%VAR%` or
 query failure stays a failure instead of falling back to `HOME\Downloads`.
 Export absolute paths into a portable path document, then validate, compare,
 or plan how it would be interpreted on this machine. Export writes only the
-explicit output file; validate, diff, and plan do not write PATH, the registry,
+explicit output file; scan reports allowlisted locations and writes only when
+`--output` is set; validate, diff, and plan do not write PATH, the registry,
 or PathPilot state:
 
 ```powershell
@@ -122,6 +123,9 @@ pathpilot migrate diff .\old-paths.json .\new-paths.json
 pathpilot migrate diff .\old-paths.json .\new-paths.json --json
 pathpilot migrate plan .\portable-paths.json
 pathpilot migrate plan .\portable-paths.json --named-root SDK_ROOT=E:\SDKs --json
+pathpilot migrate scan
+pathpilot migrate scan --json
+pathpilot migrate scan --output .\scanned-paths.json
 ```
 
 `migrate export` writes only the explicit `--output` file and refuses to replace an
@@ -133,8 +137,11 @@ resolution statuses on this machine only; existence comes from the library and
 validate does not write files, PATH, or the registry. `migrate diff` compares two
 documents by entry id without writing state. `migrate plan` describes how a document
 would be interpreted here (ready / absent-target / unknown-existence / needs-binding / unavailable)
-without applying changes. Scan and apply remain future work; there is no migrate scan
-command yet.
+without applying changes. `migrate scan` reports the allowlisted Profile,
+Downloads, and Documents locations as portable roots. It does not recurse into
+those directories, inventory installed software, or read credentials. By default
+it only prints the report. `--output` writes a portable path document and refuses
+to replace an existing file unless `--overwrite` is set. Apply remains future work.
 A `resolved` entry means the logical root was available and the relative path was joined; whether that target exists is reported separately.
 
 Check the active configuration and learn the command surface:
@@ -167,6 +174,7 @@ pathpilot watch
 | `pathpilot guide` | Show the detailed command guide |
 | `pathpilot commands` | Show the same maintained command guide |
 | `pathpilot setup plan` | Preview the managed layout, with optional `--root`, `--source`, and `--json` |
+| `pathpilot migrate scan` | Report allowlisted Profile, Downloads, and Documents locations; optional `--output`, `--overwrite`, `--json` |
 | `pathpilot migrate export <path>... --output <file>` | Encode absolute paths into a portable path JSON; optional `--overwrite`, `--named-root`, `--json` |
 | `pathpilot migrate diff <left> <right>` | Compare two portable path JSON documents by entry id; optional `--json` |
 | `pathpilot migrate plan <document>` | Describe portable path interpretation on this machine; optional `--named-root`, `--json` |

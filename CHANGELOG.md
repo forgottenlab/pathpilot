@@ -17,6 +17,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `pathpilot migrate scan` reports the allowlisted Profile, Downloads, and
+  Documents locations as portable roots. It does not recurse, inventory installed
+  software, or read credentials. The default run only prints a report. Optional
+  `--output` writes a schema version 1 portable path document and refuses to
+  replace an existing file unless `--overwrite` is set. Apply remains future work.
+
+
 - `pathpilot migrate plan <document>` builds a read-only interpretation plan for a schema version 1 portable
   path JSON document on this machine. Outcomes distinguish ready, absent-target,
   unknown-existence, needs-binding, and unavailable using existing resolution statuses; resolved is
