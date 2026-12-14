@@ -107,7 +107,10 @@ Supported roots in schema version 1:
 Relative segments use `/`, reject `..`, and never auto-expand `%VAR%` or
 `$HOME`. Windows Known Folders are resolved through the Known Folder API; a
 query failure stays a failure instead of falling back to `HOME\Downloads`.
-Export absolute paths into a portable path document, then validate it:
+Export absolute paths into a portable path document, then validate, compare,
+or plan how it would be interpreted on this machine. Export writes only the
+explicit output file; validate, diff, and plan do not write PATH, the registry,
+or PathPilot state:
 
 ```powershell
 pathpilot migrate export C:\Users\Example\Downloads --output .\portable-paths.json
