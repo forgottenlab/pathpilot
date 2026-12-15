@@ -5,11 +5,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `pathpilot migrate scan` and `pathpilot migrate export` now refuse to replace an
+  existing output file without `--overwrite` using no-overwrite file publication,
+  so concurrent writers cannot both report success for the same new path.
+
+- `pathpilot migrate plan` now reports `unknown-existence` when a resolved path's
+  existence could not be determined, instead of labeling that case `absent-target`.
+  A confirmed missing target remains `absent-target`.
+
+- `pathpilot migrate export --json` no longer includes each source absolute path
+  in the result. The written portable document was already limited to allowlisted
+  roots and relative segments.
+
 ### Added
+
+- `pathpilot migrate scan` reports the allowlisted Profile, Downloads, and
+  Documents locations as portable roots. It does not recurse, inventory installed
+  software, or read credentials. The default run only prints a report. Optional
+  `--output` writes a schema version 1 portable path document and refuses to
+  replace an existing file unless `--overwrite` is set. Apply remains future work.
+
 
 - `pathpilot migrate plan <document>` builds a read-only interpretation plan for a schema version 1 portable
   path JSON document on this machine. Outcomes distinguish ready, absent-target,
-  needs-binding, and unavailable using existing resolution statuses; resolved is
+  unknown-existence, needs-binding, and unavailable using existing resolution statuses; resolved is
   separate from exists. Optional `--named-root` bindings help resolve NamedRoot entries.
   The command does not create directories, write PATH or the registry, or install software.
 

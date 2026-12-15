@@ -36,14 +36,12 @@ class ExportEntryResult:
     id: str
     root: str
     relative: str
-    source: str
 
     def to_dict(self) -> dict:
         return {
             "id": self.id,
             "root": self.root,
             "relative": self.relative,
-            "source": self.source,
         }
 
 
@@ -127,8 +125,38 @@ def make_entry_id(path: Path, used: set[str]) -> str:
     return candidate
 
 
-def _write_json_atomic(path: Path, data: Mapping[str, object]) -> None:
-    """Write UTF-8 JSON with temp+replace; does not touch PathPilot state locks."""
+def _publish_json_file(tmp_path: Path, path: Path, *, overwrite: bool) -> None:
+    """Publish a complete temp JSON file onto path.
+
+    Without overwrite, the publish step itself must refuse an existing destination
+    and must not delete, truncate, or replace it. On Windows, os.rename provides
+    that no-overwrite semantics. On POSIX, os.rename would replace the destination,
+    so this path uses an exclusive hard link instead. PathPilot is Windows-first;
+    the non-Windows branch is only a best-effort fallback, not a supported migrate
+    runtime claim.
+    """
+    if overwrite:
+        os.replace(tmp_path, path)
+        return
+    if os.name == "nt":
+        os.rename(tmp_path, path)
+        return
+    os.link(tmp_path, path)
+    os.unlink(tmp_path)
+
+
+def _write_json_atomic(
+    path: Path,
+    data: Mapping[str, object],
+    *,
+    overwrite: bool = False,
+) -> None:
+    """Write UTF-8 JSON via temp file then publish; no PathPilot state locks.
+
+    Without overwrite, publication fails if the destination already exists.
+    Failure cleans only this process's temp file and leaves any existing
+    destination untouched.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
     fd, tmp_name = tempfile.mkstemp(
@@ -142,7 +170,7 @@ def _write_json_atomic(path: Path, data: Mapping[str, object]) -> None:
             handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp_path, path)
+        _publish_json_file(tmp_path, path, overwrite=overwrite)
     except Exception:
         try:
             tmp_path.unlink(missing_ok=True)
@@ -209,7 +237,6 @@ def export_portable_paths(
                     id=entry_id,
                     root=encoded.root,
                     relative=encoded.relative,
-                    source=str(source),
                 )
             )
 
@@ -230,7 +257,14 @@ def export_portable_paths(
             entries=tuple(entries),
             named_roots=named_specs,
         )
-        _write_json_atomic(output_path, document.to_dict())
+        try:
+            _write_json_atomic(
+                output_path, document.to_dict(), overwrite=overwrite
+            )
+        except FileExistsError as exc:
+            raise MigrateExportError(
+                f"output file already exists (pass --overwrite to replace): {output_path}"
+            ) from exc
         return ExportResult(
             status="exported",
             output=display,
