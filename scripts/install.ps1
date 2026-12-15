@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$InstallerVersion = "0.2.2"
+$InstallerVersion = "0.3.0"
 $ProjectName = "PathPilot"
 $PackageName = "pathpilot"
 

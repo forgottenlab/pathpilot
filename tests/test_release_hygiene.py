@@ -193,7 +193,7 @@ def test_readmes_are_split_by_language_and_match_the_release_contract() -> None:
     assert language_links in chinese
 
     required_terms = (
-        "0.2.2",
+        "0.3.0",
         "CLI-only",
         "GUI extra",
         "PATHPILOT_HOME",
@@ -281,7 +281,7 @@ def test_ci_has_core_package_and_gui_jobs() -> None:
         "PowerShell AST",
         "ensure_user_config_files(); load_settings()",
         "Push-Location $env:RUNNER_TEMP",
-        "assert m.version('pathpilot') == '0.2.2'",
+        "assert m.version('pathpilot') == '0.3.0'",
     ):
         assert fragment in workflow
 
