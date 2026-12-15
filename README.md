@@ -16,7 +16,7 @@
 
 It watches only the source directories you configure, moves stable files through a managed Incoming directory, and classifies documents, code, archives, media, and installers.
 
-For `.exe` and `.msi` files, PathPilot creates conservative, reviewable suggestions. It does not trust an installer because of its file name, detected family, or command preview. Version 0.2.2 is an alpha/prototype intended for careful evaluation with inert fixtures before real-world use.
+For `.exe` and `.msi` files, PathPilot creates conservative, reviewable suggestions. It does not trust an installer because of its file name, detected family, or command preview. Version 0.3.0 is an alpha/prototype intended for careful evaluation with inert fixtures before real-world use.
 
 ## 🎯 What PathPilot solves
 
@@ -47,22 +47,30 @@ PathPilot is Windows-first. Equivalent watcher behavior on Linux or macOS is not
 
 ## 📦 Installation
 
-Install the CLI-only package when you do not need the Qt interface. This does not install PySide6:
+PathPilot is distributed from this GitHub repository. The PyPI project named `pathpilot` is a different product ([zteinck/pathpilot](https://github.com/zteinck/pathpilot)) and is unrelated to ForgottenLab PathPilot. Do not use `pip install pathpilot` or `pip install pathpilot==0.3.0` for this project.
+
+### Released version (pinned)
+
+Install a fixed release from the `v0.3.0` tag. CLI-only does not install PySide6:
 
 ```powershell
 python -m pip install --user pipx
-python -m pipx install git+https://github.com/forgottenlab/pathpilot.git
+python -m pipx install git+https://github.com/forgottenlab/pathpilot.git@v0.3.0
 ```
 
 Install the GUI extra when you need `pathpilot ui`:
 
 ```powershell
-python -m pipx install "pathpilot[gui] @ git+https://github.com/forgottenlab/pathpilot.git"
+python -m pipx install "pathpilot[gui] @ git+https://github.com/forgottenlab/pathpilot.git@v0.3.0"
 ```
 
-From a local checkout:
+### Development install
+
+For unreleased `main` tip or local work, use an unpinned Git URL or a checkout (not a release pin):
 
 ```powershell
+python -m pipx install git+https://github.com/forgottenlab/pathpilot.git
+python -m pipx install "pathpilot[gui] @ git+https://github.com/forgottenlab/pathpilot.git"
 python -m pipx install .
 python -m pipx install ".[gui]"
 ```
@@ -286,7 +294,7 @@ Release artifacts are checked to include both `README.md` and `README.zh-CN.md` 
 
 ## 🗺 Roadmap
 
-Future work may improve watcher retries, cross-volume behavior, and GUI interaction coverage. Authenticode evaluation and installation-completion tracking are deliberately outside the current 0.2.2 boundary and are not implemented claims.
+Future work may improve watcher retries, cross-volume behavior, and GUI interaction coverage. Authenticode evaluation and installation-completion tracking are deliberately outside the current 0.3.0 boundary and are not implemented claims.
 
 ## ⚠️ Prototype limitations
 
@@ -295,6 +303,7 @@ Future work may improve watcher retries, cross-volume behavior, and GUI interact
 - There is no Authenticode trust decision.
 - There is no installation-completion tracking.
 - Classification, suggestion, or `launched` status never proves that an installer is safe or successfully installed.
+- For `migrate scan` / `migrate export` JSON results, `overwritten` reflects a pre-write existence sample and overwrite authorization; it is not a guarantee that the previous file contents were replaced under concurrent writers.
 
 ## 📚 Project policies
 

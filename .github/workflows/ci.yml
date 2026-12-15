@@ -103,7 +103,7 @@ jobs:
         run: |
           Push-Location $env:RUNNER_TEMP
           try {
-            & $env:CLI_SMOKE_PYTHON -c "import importlib.metadata as m, importlib.util; assert m.version('pathpilot') == '0.2.2'; assert importlib.util.find_spec('PySide6') is None; import app"
+            & $env:CLI_SMOKE_PYTHON -c "import importlib.metadata as m, importlib.util; assert m.version('pathpilot') == '0.3.0'; assert importlib.util.find_spec('PySide6') is None; import app"
           } finally {
             Pop-Location
           }
@@ -193,7 +193,7 @@ jobs:
           try {
             Push-Location $env:RUNNER_TEMP
             try {
-              python -c "import importlib.metadata as m; assert m.version('pathpilot') == '0.2.2'; from app.gui.start_gui import create_main_window; app, window = create_main_window(); window.close(); app.quit(); print('GUI wheel smoke passed')"
+              python -c "import importlib.metadata as m; assert m.version('pathpilot') == '0.3.0'; from app.gui.start_gui import create_main_window; app, window = create_main_window(); window.close(); app.quit(); print('GUI wheel smoke passed')"
               $smokeExitCode = $LASTEXITCODE
             } finally {
               Pop-Location

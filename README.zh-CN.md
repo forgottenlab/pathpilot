@@ -16,7 +16,7 @@
 
 它只监听用户明确配置的来源目录，将已稳定的文件先移入受管 Incoming 目录，再按文档、代码、压缩包、媒体和安装包进行分类。
 
-遇到 `.exe` 或 `.msi` 时，PathPilot 只生成保守、可审查的安装建议。文件名、识别出的安装器家族和命令预览都不能建立信任。0.2.2 仍属于 alpha/prototype，建议先使用不可执行 fixture 验证规则，再评估实际使用方式。
+遇到 `.exe` 或 `.msi` 时，PathPilot 只生成保守、可审查的安装建议。文件名、识别出的安装器家族和命令预览都不能建立信任。0.3.0 仍属于 alpha/prototype，建议先使用不可执行 fixture 验证规则，再评估实际使用方式。
 
 ## 🎯 PathPilot 解决什么问题
 
@@ -47,22 +47,30 @@ PathPilot 当前以 Windows 为主，不承诺 Linux 或 macOS 上具有一致�
 
 ## 📦 安装
 
-如果不需要 Qt 界面，请使用 CLI-only 安装；这种方式不会安装 PySide6：
+PathPilot 通过本 GitHub 仓库分发。PyPI 上的同名项目 `pathpilot` 是另一个产品（[zteinck/pathpilot](https://github.com/zteinck/pathpilot)），与 ForgottenLab PathPilot 无关。不要使用 `pip install pathpilot` 或 `pip install pathpilot==0.3.0` 安装本项目。
+
+### 发布版本（固定标签）
+
+从 `v0.3.0` 标签安装固定发布版。CLI-only 不会安装 PySide6：
 
 ```powershell
 python -m pip install --user pipx
-python -m pipx install git+https://github.com/forgottenlab/pathpilot.git
+python -m pipx install git+https://github.com/forgottenlab/pathpilot.git@v0.3.0
 ```
 
 需要运行 `pathpilot ui` 时，请安装 GUI extra：
 
 ```powershell
-python -m pipx install "pathpilot[gui] @ git+https://github.com/forgottenlab/pathpilot.git"
+python -m pipx install "pathpilot[gui] @ git+https://github.com/forgottenlab/pathpilot.git@v0.3.0"
 ```
 
-从本地 checkout 安装：
+### 开发安装
+
+未发布的 `main` 尖端或本地开发请使用未固定标签的 Git 地址或本地 checkout（不是发布钉扎）：
 
 ```powershell
+python -m pipx install git+https://github.com/forgottenlab/pathpilot.git
+python -m pipx install "pathpilot[gui] @ git+https://github.com/forgottenlab/pathpilot.git"
 python -m pipx install .
 python -m pipx install ".[gui]"
 ```
@@ -271,7 +279,7 @@ Windows CI 在 Python 3.12 和 3.13 上运行核心测试，检查 PowerShell �
 
 ## 🗺 路线图
 
-后续版本可以改进 watcher 重试、跨磁盘行为和 GUI 交互覆盖。Authenticode 判断与安装完成跟踪不属于当前 0.2.2 边界，也不能描述为已经实现。
+后续版本可以改进 watcher 重试、跨磁盘行为和 GUI 交互覆盖。Authenticode 判断与安装完成跟踪不属于当前 0.3.0 边界，也不能描述为已经实现。
 
 ## ⚠️ 原型限制
 
@@ -280,6 +288,7 @@ Windows CI 在 Python 3.12 和 3.13 上运行核心测试，检查 PowerShell �
 - 不提供 Authenticode 信任判断。
 - 不提供安装完成状态跟踪。
 - 文件被分类、生成建议或标记为 `launched`，都不能证明安装器安全或安装成功。
+- `migrate scan` / `migrate export` 的 JSON 结果里，`overwritten` 反映写入前的存在性采样与覆盖授权，不能保证并发写入下一定替换了原文件内容。
 
 ## 📚 项目规范
 

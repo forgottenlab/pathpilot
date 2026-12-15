@@ -5,19 +5,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- `pathpilot migrate scan` and `pathpilot migrate export` now refuse to replace an
-  existing output file without `--overwrite` using no-overwrite file publication,
-  so concurrent writers cannot both report success for the same new path.
-
-- `pathpilot migrate plan` now reports `unknown-existence` when a resolved path's
-  existence could not be determined, instead of labeling that case `absent-target`.
-  A confirmed missing target remains `absent-target`.
-
-- `pathpilot migrate export --json` no longer includes each source absolute path
-  in the result. The written portable document was already limited to allowlisted
-  roots and relative segments.
+## [0.3.0] - 2026-12-15
 
 ### Added
 
@@ -26,7 +14,6 @@ All notable changes to this project are documented here. The format follows
   software, or read credentials. The default run only prints a report. Optional
   `--output` writes a schema version 1 portable path document and refuses to
   replace an existing file unless `--overwrite` is set. Apply remains future work.
-
 
 - `pathpilot migrate plan <document>` builds a read-only interpretation plan for a schema version 1 portable
   path JSON document on this machine. Outcomes distinguish ready, absent-target,
@@ -64,6 +51,18 @@ All notable changes to this project are documented here. The format follows
   and blockers without writing state, with an optional versioned JSON result.
 
 ### Fixed
+
+- `pathpilot migrate scan` and `pathpilot migrate export` now refuse to replace an
+  existing output file without `--overwrite` using no-overwrite file publication,
+  so concurrent writers cannot both report success for the same new path.
+
+- `pathpilot migrate plan` now reports `unknown-existence` when a resolved path's
+  existence could not be determined, instead of labeling that case `absent-target`.
+  A confirmed missing target remains `absent-target`.
+
+- `pathpilot migrate export --json` no longer includes each source absolute path
+  in the result. The written portable document was already limited to allowlisted
+  roots and relative segments.
 
 - `encode_path` no longer treats relative NamedRoot bindings as encode candidates.
   Relative bindings already resolve as `missing-root`; encode now skips them so the
@@ -139,6 +138,7 @@ All notable changes to this project are documented here. The format follows
 - Initial Windows prototype with CLI, GUI prototype, watcher, file
   classification, and install suggestion queue.
 
-[Unreleased]: https://github.com/forgottenlab/pathpilot/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/forgottenlab/pathpilot/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/forgottenlab/pathpilot/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/forgottenlab/pathpilot/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/forgottenlab/pathpilot/releases/tag/v0.2.1
