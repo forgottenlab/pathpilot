@@ -213,12 +213,24 @@ def test_export_json_omits_source_absolute_paths(tmp_path: Path):
     output = tmp_path / "portable-paths.json"
     result = CliRunner().invoke(
         app,
-        ["migrate", "export", str(source), "--output", str(output), "--json"],
+        [
+            "migrate",
+            "export",
+            str(source),
+            "--output",
+            str(output),
+            # Bind the source explicitly so the test does not depend on tmp_path
+            # being under UserProfile or a Known Folder (CI basetemp is outside both).
+            "--named-root",
+            f"DOWNLOADS={source}",
+            "--json",
+        ],
     )
     assert result.exit_code == 0, result.stdout
     payload = json.loads(result.stdout)
     assert payload["status"] == "exported"
     assert payload["entries"]
+    assert [item["root"] for item in payload["entries"]] == ["NamedRoot:DOWNLOADS"]
     for item in payload["entries"]:
         assert "source" not in item
         assert set(item) == {"id", "root", "relative"}
